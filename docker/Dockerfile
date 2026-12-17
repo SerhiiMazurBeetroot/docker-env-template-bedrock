@@ -32,9 +32,12 @@ RUN set -ex; \
 	unzip
 
 # Install/Configure PHP extensions
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg; \
+# PHP 8.5+ has OPcache built in, so install it only when the image lacks it
+RUN set -ex; \
+	docker-php-ext-configure gd --with-freetype --with-jpeg; \
 	docker-php-ext-configure intl; \
-	docker-php-ext-install -j $(nproc) gd mysqli opcache zip bcmath exif intl
+	docker-php-ext-install -j "$(nproc)" gd mysqli zip bcmath exif intl; \
+	if ! php -m | grep -qx 'Zend OPcache'; then docker-php-ext-install opcache; fi
 
 # Clean up
 RUN apt-get clean; \
